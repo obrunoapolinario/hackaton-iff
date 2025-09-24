@@ -1,26 +1,14 @@
-# Better-T-Stack Project Rules
+# Development Agents Guide
 
-This is a hackaton-iff project created with Better-T-Stack CLI.
+## Quick Start
 
-## Project Structure
-
-This is a monorepo with the following structure:
-
-- **`apps/web/`** - Frontend application (React with React Router)
-
-- **`apps/server/`** - Backend server (Elysia)
-
-
-## Available Scripts
-
+### Available Scripts
 - `bun run dev` - Start all apps in development mode
 - `bun run dev:web` - Start only the web app
 - `bun run dev:server` - Start only the server
 
-## Database Commands
-
+### Database Commands
 All database operations should be run from the server workspace:
-
 - `bun run db:push` - Push schema changes to database
 - `bun run db:studio` - Open database studio
 - `bun run db:generate` - Generate Drizzle files
@@ -28,48 +16,99 @@ All database operations should be run from the server workspace:
 
 Database schema files are located in `apps/server/src/db/schema/`
 
-## API Structure
+---
 
-- oRPC endpoints are in `apps/server/src/api/`
-- Client-side API utils are in `apps/web/src/utils/api.ts`
+## Development Philosophy
 
-## Authentication
+### Core Principles
+- **Clarity over complexity**: prefer simple and explicit solutions
+- **Single responsibility**: each file/function should do one thing well
+- **Consistency**: follow established patterns before creating new ones
 
-Authentication is enabled in this project:
-- Server auth logic is in `apps/server/src/lib/auth.ts`
-- Web app auth client is in `apps/web/src/lib/auth-client.ts`
+## Project Architecture
 
-## Adding More Features
+### Monorepo Structure
+- **`apps/web/`** - Frontend application (React with React Router)
+- **`apps/server/`** - Backend server (Elysia)
 
-You can add additional addons or deployment options to your project using:
+### Authentication
+- Server auth logic: `apps/server/src/lib/auth.ts`
+- Web app auth client: `apps/web/src/lib/auth-client.ts`
 
-```bash
-bunx create-better-t-stack
-add
+### Server Layers
+- **`src/api/`** → Endpoints (input/output only, no business logic)
+- **`src/services/`** → Business rules and core logic
+- **`src/db/`** → Schemas and database queries
+- **`src/lib/`** → Utilities (auth, logger, helpers)
+
+### Web Layers
+- **`src/components/`** → Reusable, presentational components
+- **`src/pages/`** → Route-level pages
+- **`src/utils/`** → Helpers and data formatters
+- **`src/lib/`** → API client, authentication client, shared libraries
+
+### API Structure
+- **oRPC endpoints** → `apps/server/src/api/`
+- **Client-side API utils** → `apps/web/src/utils/api.ts`
+
+## Code Standards
+
+### Function Guidelines
+- **Small functions**: ideally ≤ 20 lines
+- **Explicit naming**: avoid abbreviations
+- **No duplication**: if code is copy-pasted, extract to `utils/` or `services/`
+
+### API Design Pattern
+
+Keep endpoints thin by separating concerns:
+
+```typescript
+// src/api/presence.ts
+app.post("/confirm", ({ body }) => confirmPresence(body));
+
+// src/services/presence.ts
+export function confirmPresence(body: ConfirmPresenceDTO) {
+  // business logic here
+}
 ```
 
-Available addons you can add:
-- **Documentation**: Starlight, Fumadocs
-- **Linting**: Biome, Oxlint, Ultracite
-- **Other**: Ruler, Turborepo, PWA, Tauri, Husky
+#### Endpoint Responsibilities
+- **Input validation** → in the endpoint
+- **Business logic** → in `services/`
+- **Database access** → in `db/`
 
-You can also add web deployment configurations like Cloudflare Workers support.
+## Development Workflow
 
-## Project Configuration
+### Feature Development Process
+1. **Backend first**: define schema + service + endpoint
+2. **Frontend second**: consume API via `utils/api.ts`
+3. **UI last**: build page/component
+4. **Test end-to-end** before commit
 
-This project includes a `bts.jsonc` configuration file that stores your Better-T-Stack settings:
+### Technical Decisions
+- **QR codes/tokens** → always time-based, validated server-side
+- **Presence confirmation** → only backend writes attendance
+- **Authentication** → use `auth.ts` (never re-implement)
 
-- Contains your selected stack configuration (database, ORM, backend, frontend, etc.)
-- Used by the CLI to understand your project structure
-- Safe to delete if not needed
-- Updated automatically when using the `add` command
+## Pull Request Guidelines
 
-## Key Points
+- **One PR = one feature or bugfix**
+- Include a short description (what and why)
+- Check this document before opening
+- Ensure all layers follow the established patterns
 
-- This is a Turborepo monorepo using bun workspaces
-- Each app has its own `package.json` and dependencies
-- Run commands from the root to execute across all workspaces
-- Run workspace-specific commands with `bun run command-name`
-- Turborepo handles build caching and parallel execution
-- Use `bunx
-create-better-t-stack add` to add more features later
+---
+
+## Quick Reference
+
+### Common Tasks
+- Need to add a new endpoint? Start in `apps/server/src/services/`
+- Adding a new page? Create in `apps/web/src/pages/`
+- Reusable logic? Extract to appropriate `utils/` directory
+- Database changes? Update schema in `apps/server/src/db/schema/`
+
+### Before You Code
+1. Does this follow our single responsibility principle?
+2. Is the function small and focused?
+3. Am I duplicating existing code?
+4. Does this fit our established patterns?
